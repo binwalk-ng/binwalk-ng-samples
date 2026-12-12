@@ -894,6 +894,23 @@ class Generator:
             run_tool(["mkfs.cramfs", str(fs_root), str(image)])
             self.emit("cramfs", "cramfs.image", "mkfs.cramfs (pinned tree)")
 
+        if require_tool("mkfs.erofs"):
+            image = self.output_dir / "erofs.image"
+            run_tool(
+                [
+                    "mkfs.erofs",
+                    "-U",
+                    FIXED_UUID,
+                    "-T",
+                    str(FIXED_TIME),
+                    "-L",
+                    "testvol",
+                    str(image),
+                    str(fs_root),
+                ]
+            )
+            self.emit("erofs", "erofs.image", "mkfs.erofs -U fixed -T fixed -L testvol")
+
         iso_tool = require_tool("genisoimage", "mkisofs")
         if iso_tool:
             image = self.output_dir / "iso9660.iso"
