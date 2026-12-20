@@ -895,21 +895,36 @@ class Generator:
             self.emit("cramfs", "cramfs.image", "mkfs.cramfs (pinned tree)")
 
         if require_tool("mkfs.erofs"):
-            image = self.output_dir / "erofs.image"
-            run_tool(
-                [
-                    "mkfs.erofs",
-                    "-U",
-                    FIXED_UUID,
-                    "-T",
-                    str(FIXED_TIME),
-                    "-L",
-                    "testvol",
-                    str(image),
-                    str(fs_root),
-                ]
-            )
-            self.emit("erofs", "erofs.image", "mkfs.erofs -U fixed -T fixed -L testvol")
+            for relative_path, compression_args, note in [
+                (
+                    "erofs.image",
+                    [],
+                    "mkfs.erofs -U fixed -T fixed -L testvol",
+                ),
+                (
+                    "erofs.compressed.image",
+                    ["-zlz4hc,12"],
+                    "mkfs.erofs -zlz4hc,12 -U fixed -T fixed -L testvol",
+                ),
+            ]:
+                image = self.output_dir / relative_path
+                result = run_tool(
+                    [
+                        "mkfs.erofs",
+                        *compression_args,
+                        "-U",
+                        FIXED_UUID,
+                        "-T",
+                        str(FIXED_TIME),
+                        "-L",
+                        "testvol",
+                        str(image),
+                        str(fs_root),
+                    ]
+                )
+                if result.returncode != 0 and image.is_file():
+                    image.unlink()
+                self.emit("erofs", relative_path, note)
 
         iso_tool = require_tool("genisoimage", "mkisofs")
         if iso_tool:
